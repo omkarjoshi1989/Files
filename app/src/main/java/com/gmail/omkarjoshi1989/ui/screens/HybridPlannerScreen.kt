@@ -25,7 +25,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.text.style.TextAlign
+import com.gmail.omkarjoshi1989.model.HomeOfficeWeekend
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -111,6 +115,18 @@ fun HybridPlannerScreen(onBack: () -> Unit) {
                 val ym = months[selectedTab]
                 val monthEntries = entries.filter { YearMonth.from(it.date) == ym }
                 val today = LocalDate.now()
+                // Office counts OFFICE + HOLIDAY + LEAVE (all share the O code)
+                val office = monthEntries.count { it.how == HomeOfficeWeekend.O }
+                val home = monthEntries.count { it.how == HomeOfficeWeekend.H }
+                val none = monthEntries.count { it.how == HomeOfficeWeekend.X }
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    SummaryPill("Office = $office", Modifier.weight(1f))
+                    SummaryPill("Home = $home", Modifier.weight(1f))
+                    SummaryPill("X = $none", Modifier.weight(1f))
+                }
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(monthEntries, key = { it.date.toString() }) { entry ->
                         HybridRow(
@@ -132,6 +148,23 @@ fun HybridPlannerScreen(onBack: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SummaryPill(text: String, modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(50),
+        color = MaterialTheme.colorScheme.secondaryContainer
+    ) {
+        Text(
+            text,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1
+        )
     }
 }
 

@@ -1,0 +1,8 @@
+<resources>
+    <string name="calendar_title">Countdown Calendar</string>
+    <string name="switch_account">Switch</string>
+    <string name="login_required">Please choose a Google account to continue</string>
+    <string name="no_account">No Google account found on this device</string>
+    <string name="no_events">No events found for this account</string>
+    <string name="not_configured">Supabase not configured. Add supabase.url and supabase.anonKey to local.properties.</string>
+</resources>

@@ -11,5 +11,15 @@
             android:targetPackage="com.gmail.omkarjoshi1989"
             android:targetClass="com.gmail.omkarjoshi1989.HybridPlannerActivity" />
     </shortcut>
+    <shortcut
+        android:shortcutId="countdown_calendar"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/countdown_calendar_label"
+        android:shortcutLongLabel="@string/countdown_calendar_label">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.gmail.omkarjoshi1989"
+            android:targetClass="com.gmail.coutdowncalendar.MainActivity" />
+    </shortcut>
 </shortcuts>
-

@@ -24,3 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Files"
 include(":app")
+include(":coutdowncalendar")

@@ -53,6 +53,8 @@
             android:theme="@style/Theme.Files"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize" />
 
+        <!-- Declared in :coutdowncalendar; launch with Intent(ctx, com.gmail.coutdowncalendar.MainActivity::class.java) -->
+
         <activity
             android:name=".GalleryActivity"
             android:exported="false"
