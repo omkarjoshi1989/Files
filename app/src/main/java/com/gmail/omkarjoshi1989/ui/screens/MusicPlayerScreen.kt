@@ -584,38 +584,39 @@ fun MusicPlayerScreen(
             .fillMaxSize()
             .background(Color.Black)
     ) {
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.fillMaxSize(),
-            beyondViewportPageCount = 0,   // prevent pre-rendering adjacent pages
-            key = { "${it}_${mediaFiles[virtualToActual(it)].absolutePath}" }
-        ) { page ->
-            val actualPage = virtualToActual(page)
-            val file = mediaFiles[actualPage]
-            val isCurrentPage = pagerState.settledPage == page
-
-            MusicAudioPage(
-                file = file,
-                controller = musicController,
-                isPlaying = isAudioPlaying && isCurrentPage,
-                currentPosition = if (isCurrentPage) audioPosition else 0L,
-                duration = if (isCurrentPage) audioDuration else 0L,
-                repeatMode = repeatMode,
-                trackIndex = (pageToPlaylistIndex[actualPage] ?: 0) + 1,
-                totalTracks = audioPageIndices.size,
-                onToggleRepeat = {
-                    val next = if (repeatMode == Player.REPEAT_MODE_ONE) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_ONE
-                    repeatMode = next
-                    musicController?.let { mc ->
-                        try { mc.repeatMode = next } catch (_: Exception) { try { mc.setRepeatMode(next) } catch (_: Exception) {} }
-                    }
-                },
-                onPlayPause = {
-                    if (musicController?.isPlaying == true) musicController?.pause()
-                    else playCurrentAudio()
-                },
-                onTap = { isImmersive = !isImmersive }
-            )
+        MusicPlayerLayout(
+            controller = musicController,
+            isPlaying = isAudioPlaying,
+            currentPosition = audioPosition,
+            duration = audioDuration,
+            repeatMode = repeatMode,
+            onToggleRepeat = {
+                val next = if (repeatMode == Player.REPEAT_MODE_ONE) Player.REPEAT_MODE_ALL else Player.REPEAT_MODE_ONE
+                repeatMode = next
+                musicController?.let { mc ->
+                    try { mc.repeatMode = next } catch (_: Exception) { try { mc.setRepeatMode(next) } catch (_: Exception) {} }
+                }
+            },
+            onPlayPause = {
+                if (musicController?.isPlaying == true) musicController?.pause()
+                else playCurrentAudio()
+            },
+            onTap = { isImmersive = !isImmersive }
+        ) {
+            // Only the track info (art, folder, file name) is swipeable
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+                beyondViewportPageCount = 0,   // prevent pre-rendering adjacent pages
+                key = { "${it}_${mediaFiles[virtualToActual(it)].absolutePath}" }
+            ) { page ->
+                val actualPage = virtualToActual(page)
+                MusicTrackPage(
+                    file = mediaFiles[actualPage],
+                    trackIndex = (pageToPlaylistIndex[actualPage] ?: 0) + 1,
+                    totalTracks = audioPageIndices.size
+                )
+            }
         }
 
         // Top bar overlay with animation — always shows back button + track info
@@ -667,31 +668,20 @@ fun MusicPlayerScreen(
  * All playback state is hoisted to [MusicPlayerScreen].
  */
 @Composable
-private fun MusicAudioPage(
-    file: File,
+private fun MusicPlayerLayout(
     controller: MediaController?,
     isPlaying: Boolean,
     currentPosition: Long,
     duration: Long,
     repeatMode: Int,
-    trackIndex: Int,
-    totalTracks: Int,
     onToggleRepeat: () -> Unit,
     onPlayPause: () -> Unit,
-    onTap: () -> Unit
+    onTap: () -> Unit,
+    trackContent: @Composable () -> Unit
 ) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-
-    // Album art loaded once per file
-    val albumArt by produceState<Bitmap?>(initialValue = null, key1 = file.absolutePath) {
-        value = try {
-            withContext(Dispatchers.IO) { musicLoadAlbumArt(file) }
-        } catch (_: Exception) {
-            null
-        }
-    }
 
     // Seek state hoisted so both portrait and landscape can share it
     var isSeeking by remember { mutableStateOf(false) }
@@ -749,17 +739,17 @@ private fun MusicAudioPage(
                     .padding(horizontal = 24.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Left half — album art
+                // Left half — swipeable track info
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    MusicAlbumArt(albumArt = albumArt, landscapeMode = true)
+                    trackContent()
                 }
 
-                // Right half — all controls
+                // Right half — fixed controls
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -768,35 +758,6 @@ private fun MusicAudioPage(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    // Folder name + track serial
-                    Text(
-                        text = "${file.parentFile?.name ?: ""}  ·  $trackIndex / $totalTracks",
-                        color = Color(0xFFFF9800),
-                        style = MaterialTheme.typography.bodySmall,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.clickable {
-                            openFolderInFileExplorer(context, file.parentFile?.absolutePath)
-                        }
-                    )
-
-                    Spacer(modifier = Modifier.height(4.dp))
-
-                    // File name
-                    Text(
-                        text = FileUtils.stripNumericPrefix(file.nameWithoutExtension),
-                        color = Color.White,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    // Seek bar
                     SquigglySlider(
                         value = progressFraction,
                         onValueChange = { fraction ->
@@ -874,43 +835,24 @@ private fun MusicAudioPage(
                 }
             }
         } else {
-            // ── Portrait layout: original vertical column ──
+            // ── Portrait layout: swipeable track info above fixed controls ──
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-                modifier = Modifier.padding(32.dp)
+                modifier = Modifier
+                    .fillMaxSize()
+                    .systemBarsPadding()
+                    .padding(start = 32.dp, end = 32.dp, top = 56.dp, bottom = 32.dp)
             ) {
-                MusicAlbumArt(albumArt = albumArt, landscapeMode = false)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    trackContent()
+                }
 
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Folder name + track serial
-                Text(
-                    text = "${file.parentFile?.name ?: ""}  ·  $trackIndex / $totalTracks",
-                    color = Color(0xFFFF9800),
-                    style = MaterialTheme.typography.bodySmall,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.clickable {
-                        openFolderInFileExplorer(context, file.parentFile?.absolutePath)
-                    }
-                )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                // File name
-                Text(
-                    text = FileUtils.stripNumericPrefix(file.nameWithoutExtension),
-                    color = Color.White,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                Spacer(modifier = Modifier.height(32.dp))
+                Spacer(modifier = Modifier.height(16.dp))
 
                 // Seek bar
                 SquigglySlider(
@@ -990,6 +932,62 @@ private fun MusicAudioPage(
                 )
             }
         }
+    }
+}
+
+/** Swipeable per-track content: album art, folder name + track serial, file name. */
+@Composable
+private fun MusicTrackPage(file: File, trackIndex: Int, totalTracks: Int) {
+    val context = LocalContext.current
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    val albumArt by produceState<Bitmap?>(initialValue = null, key1 = file.absolutePath) {
+        value = try {
+            withContext(Dispatchers.IO) { musicLoadAlbumArt(file) }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .weight(1f, fill = false)
+                .fillMaxWidth(),
+            contentAlignment = Alignment.Center
+        ) {
+            MusicAlbumArt(albumArt = albumArt, landscapeMode = isLandscape)
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+            text = "${file.parentFile?.name ?: ""}  ·  $trackIndex / $totalTracks",
+            color = Color(0xFFFF9800),
+            style = MaterialTheme.typography.bodySmall,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.clickable {
+                openFolderInFileExplorer(context, file.parentFile?.absolutePath)
+            }
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        Text(
+            text = FileUtils.stripNumericPrefix(file.nameWithoutExtension),
+            color = Color.White,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 

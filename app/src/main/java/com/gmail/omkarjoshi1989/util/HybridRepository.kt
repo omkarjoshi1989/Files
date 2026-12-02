@@ -72,6 +72,11 @@ object HybridRepository {
         syncSerials(updated)
     }
 
+    /** Persists the NSA flag of one day. */
+    suspend fun updateNsa(entry: HybridEntry, nsa: Boolean) = withContext(Dispatchers.IO) {
+        patch("date_of_month=eq.${entry.date}", JSONObject().put("NSA", nsa))
+    }
+
     /**
      * Serial number = running count within the month. OFFICE, LEAVE and HOLIDAY all share the
      * OFFICE counter (e.g. OFFICE, LEAVE, OFFICE → 1, 2, 3). Other modes count separately.
@@ -109,7 +114,8 @@ object HybridRepository {
                 mode = mode,
                 how = HomeOfficeWeekend.fromDb(o.optStringOrNull("H_O_W")),
                 serial = o.optStringOrNull("office_or_home_serial_number"),
-                status = o.optStringOrNull("status")
+                status = o.optStringOrNull("status"),
+                nsa = !o.isNull("NSA") && o.optBoolean("NSA", false)
             )
         }
     }

@@ -15,6 +15,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Card
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -142,6 +144,18 @@ fun HybridPlannerScreen(onBack: () -> Unit) {
                                         snackbar.showSnackbar(e.message ?: "Update failed")
                                     }
                                 }
+                            },
+                            onNsaChange = { newValue ->
+                                scope.launch {
+                                    try {
+                                        HybridRepository.updateNsa(entry, newValue)
+                                        entries = entries.map {
+                                            if (it.date == entry.date) it.copy(nsa = newValue) else it
+                                        }
+                                    } catch (e: Exception) {
+                                        snackbar.showSnackbar(e.message ?: "Update failed")
+                                    }
+                                }
                             }
                         )
                     }
@@ -169,8 +183,27 @@ private fun SummaryPill(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun HybridRow(entry: HybridEntry, isToday: Boolean, onModeSelected: (PlannedHybridMode) -> Unit) {
+private fun HybridRow(
+    entry: HybridEntry,
+    isToday: Boolean,
+    onModeSelected: (PlannedHybridMode) -> Unit,
+    onNsaChange: (Boolean) -> Unit
+) {
     var expanded by remember { mutableStateOf(false) }
+    var confirmNsaOff by remember { mutableStateOf(false) }
+    if (confirmNsaOff) {
+        AlertDialog(
+            onDismissRequest = { confirmNsaOff = false },
+            title = { Text("Remove NSA?") },
+            text = { Text("NSA is currently TRUE for ${entry.date.format(DATE_FORMAT)}. Do you want to set it to FALSE?") },
+            confirmButton = {
+                TextButton(onClick = { confirmNsaOff = false; onNsaChange(false) }) { Text("Yes") }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmNsaOff = false }) { Text("Cancel") }
+            }
+        )
+    }
     Card(Modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().padding(12.dp),
@@ -197,6 +230,20 @@ private fun HybridRow(entry: HybridEntry, isToday: Boolean, onModeSelected: (Pla
                             onClick = { expanded = false; onModeSelected(mode) }
                         )
                     }
+                }
+            }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                if (entry.day != HybridDay.Saturday && entry.day != HybridDay.Sunday) {
+                    Text(
+                        text = "NSA",
+                        modifier = Modifier
+                            .clickable { if (entry.nsa) confirmNsaOff = true else onNsaChange(true) }
+                            .padding(8.dp),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = if (entry.nsa) FontWeight.Bold else FontWeight.Normal,
+                        color = if (entry.nsa) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f)
+                    )
                 }
             }
             Column(horizontalAlignment = Alignment.End) {

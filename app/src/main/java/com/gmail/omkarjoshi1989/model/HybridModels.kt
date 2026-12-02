@@ -54,6 +54,7 @@ data class HybridEntry(
     val how: HomeOfficeWeekend?,
     /** Stored value of `office_or_home_serial_number` (managed by the app, not user-editable). */
     val serial: String?,
-    val status: String?
+    val status: String?,
+    val nsa: Boolean = false
 )
 
