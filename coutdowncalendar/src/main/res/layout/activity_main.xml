@@ -3,29 +3,63 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/cc_background"
     android:orientation="vertical">
+
+    <View
+        android:id="@+id/statusSpacer"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:background="@color/cc_status_bar" />
+
+    <TextView
+        android:id="@+id/txtAccount"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/cc_header"
+        android:ellipsize="end"
+        android:gravity="end"
+        android:maxLines="1"
+        android:paddingStart="16dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="22dp"
+        android:paddingBottom="12dp"
+        android:textColor="@color/cc_secondary_text"
+        android:textSize="14sp" />
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="56dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="24dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="10dp"
+        android:background="@drawable/bg_search"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="12dp">
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp">
 
-        <TextView
-            android:id="@+id/txtAccount"
+        <ImageView
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:importantForAccessibility="no"
+            android:src="@drawable/ic_search" />
+
+        <EditText
+            android:id="@+id/edtSearch"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
+            android:layout_marginStart="12dp"
             android:layout_weight="1"
-            android:ellipsize="end"
+            android:background="@null"
+            android:hint="@string/search_hint"
+            android:imeOptions="actionSearch"
+            android:inputType="text"
             android:maxLines="1"
-            android:textSize="14sp" />
-
-        <Button
-            android:id="@+id/btnSwitch"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/switch_account" />
+            android:textColor="@color/cc_primary_text"
+            android:textColorHint="@color/cc_secondary_text"
+            android:textSize="16sp" />
     </LinearLayout>
 
     <FrameLayout
@@ -36,7 +70,12 @@
         <ListView
             android:id="@+id/listEvents"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:divider="@null"
+            android:dividerHeight="0dp"
+            android:paddingBottom="96dp"
+            android:scrollbars="none" />
 
         <ProgressBar
             android:id="@+id/progress"
@@ -51,7 +90,19 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
             android:padding="24dp"
+            android:textColor="@color/cc_secondary_text"
             android:textSize="16sp"
             android:visibility="gone" />
+
+        <ImageView
+            android:id="@+id/btnAdd"
+            android:layout_width="78dp"
+            android:layout_height="78dp"
+            android:layout_gravity="bottom|end"
+            android:layout_margin="16dp"
+            android:background="@drawable/bg_fab"
+            android:contentDescription="@string/add_event"
+            android:padding="25dp"
+            android:src="@drawable/ic_add" />
     </FrameLayout>
 </LinearLayout>

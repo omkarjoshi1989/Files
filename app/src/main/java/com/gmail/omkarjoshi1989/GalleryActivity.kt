@@ -31,6 +31,9 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayCircle
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
@@ -76,6 +79,9 @@ import com.gmail.omkarjoshi1989.ui.components.FileThumbnailGrid
 import com.gmail.omkarjoshi1989.ui.theme.FilesTheme
 import com.gmail.omkarjoshi1989.util.BackgroundOperationsManager
 import com.gmail.omkarjoshi1989.util.FileUtils
+import com.gmail.omkarjoshi1989.util.GallerySort
+import com.gmail.omkarjoshi1989.util.GallerySortManager
+import com.gmail.omkarjoshi1989.util.GallerySortOption
 import com.gmail.omkarjoshi1989.util.HiddenGalleryFoldersManager
 import com.gmail.omkarjoshi1989.util.RecycleBinManager
 import com.gmail.omkarjoshi1989.util.SettingsManager
@@ -128,6 +134,7 @@ class GalleryActivity : ComponentActivity() {
             putExtra(MediaViewerActivity.EXTRA_FILE_PATH, file.absolutePath)
             putExtra(MediaViewerActivity.EXTRA_FOLDER_PATH, folder.absolutePath)
             putExtra(MediaViewerActivity.EXTRA_MIX_IMAGES_VIDEOS, true)
+            putExtra(MediaViewerActivity.EXTRA_USE_GALLERY_SORT, true)
         }
         startActivity(intent)
     }
@@ -181,6 +188,12 @@ private fun GalleryScreen(
     var showMoreMenu by rememberSaveable { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var isDeleting by remember { mutableStateOf(false) }
+    // Sort is remembered per folder; reloaded whenever a different folder is opened
+    var gallerySort by remember(selectedFolderPath) {
+        mutableStateOf(
+            selectedFolderPath?.let { GallerySortManager.get(context, it) } ?: GallerySort()
+        )
+    }
     val isFolderSelectionMode = selectedFolderPath == null && selectedFolderPaths.isNotEmpty()
     val isMediaSelectionMode = selectedFolderPath != null && selectedMediaPaths.isNotEmpty()
     val isSelectionMode = isFolderSelectionMode || isMediaSelectionMode
@@ -221,7 +234,8 @@ private fun GalleryScreen(
     val mediaState by produceState<GalleryMediaState>(
         initialValue = GalleryMediaState.Idle,
         key1 = selectedFolderPath,
-        key2 = refreshTick
+        key2 = refreshTick,
+        key3 = gallerySort
     ) {
         val folderPath = selectedFolderPath
         if (folderPath == null) {
@@ -229,7 +243,7 @@ private fun GalleryScreen(
         } else {
             value = GalleryMediaState.Loading
             value = withContext(Dispatchers.IO) {
-                runCatching { GalleryMediaState.Ready(loadGalleryMediaFiles(context, folderPath)) }
+                runCatching { GalleryMediaState.Ready(loadGalleryMediaFiles(context, folderPath, gallerySort)) }
                     .getOrElse { GalleryMediaState.Error(it.localizedMessage ?: "Unable to load this folder") }
             }
         }
@@ -457,6 +471,33 @@ private fun GalleryScreen(
                                     HorizontalDivider()
                                 }
                                 if (selectedFolderPath != null) {
+                                    GallerySortOption.entries.forEach { option ->
+                                        DropdownMenuItem(
+                                            text = { Text("Sort by ${option.label}") },
+                                            onClick = {
+                                                showMoreMenu = false
+                                                val folder = selectedFolderPath ?: return@DropdownMenuItem
+                                                val newSort = if (gallerySort.option == option) {
+                                                    gallerySort.copy(ascending = !gallerySort.ascending)
+                                                } else {
+                                                    GallerySort(option, option.defaultAscending)
+                                                }
+                                                gallerySort = newSort
+                                                GallerySortManager.save(context, folder, newSort)
+                                            },
+                                            leadingIcon = {
+                                                Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = null)
+                                            },
+                                            trailingIcon = {
+                                                if (gallerySort.option == option) Icon(
+                                                    if (gallerySort.ascending) Icons.Filled.ArrowUpward
+                                                    else Icons.Filled.ArrowDownward,
+                                                    contentDescription = if (gallerySort.ascending) "Ascending" else "Descending"
+                                                )
+                                            }
+                                        )
+                                    }
+                                    HorizontalDivider()
                                     DropdownMenuItem(
                                         text = { Text("All folders") },
                                         onClick = {
@@ -978,14 +1019,13 @@ private fun loadGalleryFolders(
         .sortedWith(compareByDescending<GalleryFolder> { it.coverLastModified }.thenBy { it.name.lowercase() })
 }
 
-private fun loadGalleryMediaFiles(context: Context, folderPath: String): List<GalleryMediaItem> {
+private fun loadGalleryMediaFiles(context: Context, folderPath: String, sort: GallerySort): List<GalleryMediaItem> {
     val showHiddenFiles = SettingsManager.isShowHiddenFiles(context)
     val folder = File(folderPath)
     val files = folder.listFiles().orEmpty()
-    return files.asSequence()
-        .filter { it.isFile && FileUtils.isVisualMediaFile(it) }
+    val visible = files.filter { it.isFile && FileUtils.isVisualMediaFile(it) }
         .filter { showHiddenFiles || !isHiddenPath(it) }
-        .sortedWith(compareByDescending<File> { getDateCreated(it) }.thenBy { it.name.lowercase() })
+    return GallerySortManager.sort(visible, sort)
         .map {
             GalleryMediaItem(
                 file = it,
@@ -993,7 +1033,6 @@ private fun loadGalleryMediaFiles(context: Context, folderPath: String): List<Ga
                 lastModified = it.lastModified()
             )
         }
-        .toList()
 }
 
 private fun normalizeTimestamp(mediaStoreValue: Long, fallback: Long): Long {

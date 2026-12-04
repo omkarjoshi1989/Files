@@ -30,6 +30,7 @@ import androidx.media3.common.Player
 import com.gmail.omkarjoshi1989.ui.screens.MediaViewerScreen
 import com.gmail.omkarjoshi1989.ui.theme.FilesTheme
 import com.gmail.omkarjoshi1989.util.FileUtils
+import com.gmail.omkarjoshi1989.util.GallerySortManager
 import com.gmail.omkarjoshi1989.util.RotationManager
 import com.gmail.omkarjoshi1989.util.SettingsManager
 import java.io.File
@@ -48,6 +49,7 @@ class MediaViewerActivity : ComponentActivity() {
          * (instead of only files of the same type as the opened file).
          */
         const val EXTRA_MIX_IMAGES_VIDEOS = "mix_images_videos"
+        const val EXTRA_USE_GALLERY_SORT = "use_gallery_sort"
         private const val NOTIFICATION_PERMISSION_REQUEST_CODE = 100
         private const val ACTION_PIP_CONTROL = "com.gmail.omkarjoshi1989.PIP_CONTROL"
         private const val REQUEST_PIP_CONTROL = 1001
@@ -299,7 +301,11 @@ class MediaViewerActivity : ComponentActivity() {
                 FileUtils.getFilesOfSameType(this, folder, targetFile)
             }
             // Apply the folder's saved sort order so swipe order matches the folder view
-            applySortOrder(raw, folderPath)
+            if (intent.getBooleanExtra(EXTRA_USE_GALLERY_SORT, false)) {
+                GallerySortManager.sort(raw, GallerySortManager.get(this, folderPath))
+            } else {
+                applySortOrder(raw, folderPath)
+            }
         }
 
         if (files.isEmpty()) return false

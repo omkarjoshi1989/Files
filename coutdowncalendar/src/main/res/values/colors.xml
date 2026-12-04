@@ -2,4 +2,15 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="cc_status_bar">#FFCCBBFF</color>
+    <color name="cc_header">#FF3A3A3E</color>
+    <color name="cc_background">#FF121016</color>
+    <color name="cc_card">#FF211F29</color>
+    <color name="cc_popup">#FF35303F</color>
+    <color name="cc_primary_text">#FFE6E1E9</color>
+    <color name="cc_secondary_text">#FFC9C5CF</color>
+    <color name="cc_accent">#FFD0BCFF</color>
+    <color name="cc_fab">#FF5B3FA0</color>
+    <color name="cc_outline">#FF938F99</color>
+    <color name="cc_divider">#FF5E5968</color>
 </resources>
