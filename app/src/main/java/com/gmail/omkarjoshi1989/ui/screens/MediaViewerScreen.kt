@@ -136,6 +136,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
+import android.media.ExifInterface
+import android.graphics.Rect
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.draw.clipToBounds
 import android.media.MediaMetadataRetriever
 import com.gmail.omkarjoshi1989.MediaViewerActivity
 import com.gmail.omkarjoshi1989.service.MusicPlaybackService
@@ -148,6 +154,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import java.io.File
 import java.io.FileOutputStream
+import android.app.WallpaperManager
 import java.util.Locale
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material3.CircularProgressIndicator
@@ -556,6 +563,8 @@ fun MediaViewerScreen(
     var isFavorite by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showBrightnessSheet by remember { mutableStateOf(false) }
+    var showWallpaperDialog by remember { mutableStateOf(false) }
+    var pendingWallpaperTarget by remember { mutableStateOf<Int?>(null) }
     var slideshowActive by remember { mutableStateOf(false) }
     var isCurrentImageZoomed by remember { mutableStateOf(false) }
     var imageResetRequest by remember { mutableIntStateOf(0) }
@@ -1202,6 +1211,13 @@ fun MediaViewerScreen(
                                     }
                                 )
                                 DropdownMenuItem(
+                                    text = { Text("Set as wallpaper") },
+                                    onClick = {
+                                        showImageMenu = false
+                                        showWallpaperDialog = true
+                                    }
+                                )
+                                DropdownMenuItem(
                                     text = { Text("Brightness") },
                                     leadingIcon = { Icon(Icons.Filled.BrightnessHigh, contentDescription = null) },
                                     onClick = {
@@ -1515,6 +1531,49 @@ fun MediaViewerScreen(
         )
     }
 
+    // ── Set as wallpaper chooser ────────────────────────────────────────────
+    if (showWallpaperDialog && currentFile != null) {
+        val fileForWallpaper = currentFile
+        AlertDialog(
+            onDismissRequest = { showWallpaperDialog = false },
+            title = { Text("Set as wallpaper") },
+            text = {
+                Column {
+                    TextButton(onClick = {
+                        showWallpaperDialog = false
+                        pendingWallpaperTarget = WallpaperManager.FLAG_SYSTEM
+                    }) { Text("Home screen") }
+                    TextButton(onClick = {
+                        showWallpaperDialog = false
+                        pendingWallpaperTarget = WallpaperManager.FLAG_LOCK
+                    }) { Text("Lock screen") }
+                    TextButton(onClick = {
+                        showWallpaperDialog = false
+                        pendingWallpaperTarget = WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK
+                    }) { Text("Both") }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showWallpaperDialog = false }) { Text("Cancel") }
+            }
+        )
+    }
+
+    // ── Wallpaper preview / crop (applied only on Set) ──────────────────────
+    val pendingTarget = pendingWallpaperTarget
+    val fileForPreview = currentFile
+    if (pendingTarget != null && fileForPreview != null) {
+        WallpaperCropDialog(
+            file = fileForPreview,
+            target = pendingTarget,
+            onDismiss = { pendingWallpaperTarget = null },
+            onApplied = { r ->
+                pendingWallpaperTarget = null
+                saveResultMessage = if (r.isSuccess) "Wallpaper set" else "Could not set wallpaper: ${r.exceptionOrNull()?.message}"
+            }
+        )
+    }
+
     // ── Brightness bottom-sheet ─────────────────────────────────────────────
     if (showBrightnessSheet) {
         ModalBottomSheet(
@@ -1562,6 +1621,223 @@ fun MediaViewerScreen(
                         contentDescription = "High brightness",
                         modifier = Modifier.size(22.dp)
                     )
+                }
+            }
+        }
+    }
+}
+
+/** Reads EXIF orientation (camera rotation tag). */
+private fun exifOrientation(path: String): Int =
+    try {
+        ExifInterface(path).getAttributeInt(
+            ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL
+        )
+    } catch (e: Exception) {
+        ExifInterface.ORIENTATION_NORMAL
+    }
+
+private fun orientationMatrix(o: Int): Matrix = Matrix().apply {
+    when (o) {
+        ExifInterface.ORIENTATION_ROTATE_90 -> postRotate(90f)
+        ExifInterface.ORIENTATION_ROTATE_180 -> postRotate(180f)
+        ExifInterface.ORIENTATION_ROTATE_270 -> postRotate(270f)
+        ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> postScale(-1f, 1f)
+        ExifInterface.ORIENTATION_FLIP_VERTICAL -> postScale(1f, -1f)
+        ExifInterface.ORIENTATION_TRANSPOSE -> { postRotate(90f); postScale(-1f, 1f) }
+        ExifInterface.ORIENTATION_TRANSVERSE -> { postRotate(270f); postScale(-1f, 1f) }
+    }
+}
+
+/**
+ * Decodes the image with its EXIF rotation applied, takes the region given as
+ * fractions of the visible image, and scales it to the actual screen size.
+ */
+private suspend fun applyCroppedWallpaper(
+    context: Context,
+    file: File,
+    target: Int,
+    fl: Float, ft: Float, fr: Float, fb: Float,
+    outW: Int,
+    outH: Int
+): Result<Unit> = withContext(Dispatchers.IO) {
+    runCatching {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.absolutePath, bounds)
+        val maxSide = maxOf(bounds.outWidth, bounds.outHeight)
+        val target2 = maxOf(outW, outH)
+        var sample = 1
+        while (maxSide / (sample * 2) >= target2) sample *= 2
+
+        val raw = BitmapFactory.decodeFile(
+            file.absolutePath, BitmapFactory.Options().apply { inSampleSize = sample }
+        ) ?: error("Could not decode image")
+
+        val o = exifOrientation(file.absolutePath)
+        val oriented = if (o == ExifInterface.ORIENTATION_NORMAL || o == ExifInterface.ORIENTATION_UNDEFINED) {
+            raw
+        } else {
+            Bitmap.createBitmap(raw, 0, 0, raw.width, raw.height, orientationMatrix(o), true)
+                .also { if (it !== raw) raw.recycle() }
+        }
+
+        val x = (fl * oriented.width).toInt().coerceIn(0, oriented.width - 1)
+        val y = (ft * oriented.height).toInt().coerceIn(0, oriented.height - 1)
+        val w = ((fr - fl) * oriented.width).toInt().coerceIn(1, oriented.width - x)
+        val h = ((fb - ft) * oriented.height).toInt().coerceIn(1, oriented.height - y)
+        val cropped = Bitmap.createBitmap(oriented, x, y, w, h)
+        val scaled = Bitmap.createScaledBitmap(cropped, outW, outH, true)
+        try {
+            WallpaperManager.getInstance(context).setBitmap(scaled, null, true, target)
+            Unit
+        } finally {
+            if (scaled !== cropped) scaled.recycle()
+            if (cropped !== oriented) cropped.recycle()
+            oriented.recycle()
+        }
+    }
+}
+
+/**
+ * Full-screen preview: the image is framed to the real screen aspect ratio.
+ * Pinch/drag to adjust; only "Set" applies the wallpaper.
+ */
+@Composable
+private fun WallpaperCropDialog(
+    file: File,
+    target: Int,
+    onDismiss: () -> Unit,
+    onApplied: (Result<Unit>) -> Unit
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val metrics = context.resources.displayMetrics
+    val screenW = metrics.widthPixels
+    val screenH = metrics.heightPixels
+
+    // Dimensions as the user SEES them (EXIF rotation applied)
+    val (imgW, imgH) = remember(file.absolutePath) {
+        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.absolutePath, o)
+        val swap = exifOrientation(file.absolutePath).let {
+            it == ExifInterface.ORIENTATION_ROTATE_90 || it == ExifInterface.ORIENTATION_ROTATE_270 ||
+                it == ExifInterface.ORIENTATION_TRANSPOSE || it == ExifInterface.ORIENTATION_TRANSVERSE
+        }
+        if (swap) Pair(o.outHeight, o.outWidth) else Pair(o.outWidth, o.outHeight)
+    }
+
+    var scale by remember(file.absolutePath) { mutableStateOf(1f) }
+    var offset by remember(file.absolutePath) { mutableStateOf(Offset.Zero) }
+    var frameSize by remember(file.absolutePath) { mutableStateOf(IntSize.Zero) }
+    var applying by remember(file.absolutePath) { mutableStateOf(false) }
+
+    fun clampOffset(raw: Offset, s: Float): Offset {
+        if (frameSize == IntSize.Zero || s <= 1f) return Offset.Zero
+        val maxX = (frameSize.width * (s - 1f)) / 2f
+        val maxY = (frameSize.height * (s - 1f)) / 2f
+        return Offset(raw.x.coerceIn(-maxX, maxX), raw.y.coerceIn(-maxY, maxY))
+    }
+
+    val transformState = rememberTransformableState { zoomChange, panChange, _ ->
+        val next = (scale * zoomChange).coerceIn(1f, 6f)
+        scale = next
+        offset = clampOffset(offset + panChange, next)
+    }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.Black),
+            contentAlignment = Alignment.Center
+        ) {
+            // Frame with the exact screen aspect ratio = what the wallpaper will look like
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(bottom = 88.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .aspectRatio(screenW.toFloat() / screenH.toFloat())
+                        .onSizeChanged { frameSize = it }
+                        .clipToBounds()
+                        .transformable(transformState)
+                ) {
+                    AsyncImage(
+                        model = file,
+                        contentDescription = "Wallpaper preview",
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                scaleX = scale
+                                scaleY = scale
+                                translationX = offset.x
+                                translationY = offset.y
+                            }
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(bottom = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "Pinch and drag to frame. Screen size: ${screenW} x ${screenH}",
+                    color = Color.White,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    TextButton(onClick = onDismiss, enabled = !applying) {
+                        Text("Cancel", color = Color.White)
+                    }
+                    TextButton(
+                        enabled = !applying && frameSize != IntSize.Zero && imgW > 0 && imgH > 0,
+                        onClick = {
+                            applying = true
+                            // Visible region in image pixels, derived from the current zoom/pan
+                            val fw = frameSize.width.toFloat()
+                            val fh = frameSize.height.toFloat()
+                            val k = maxOf(fw / imgW, fh / imgH) * scale
+                            val vw = fw / k
+                            val vh = fh / k
+                            val cx = imgW / 2f - offset.x / k
+                            val cy = imgH / 2f - offset.y / k
+                            val left = (cx - vw / 2f).coerceIn(0f, imgW - vw)
+                            val top = (cy - vh / 2f).coerceIn(0f, imgH - vh)
+                            val crop = Rect(
+                                left.toInt(),
+                                top.toInt(),
+                                (left + vw).toInt().coerceAtMost(imgW),
+                                (top + vh).toInt().coerceAtMost(imgH)
+                            )
+                            scope.launch {
+                                val r = applyCroppedWallpaper(
+                                    context, file, target,
+                                    crop.left / imgW.toFloat(), crop.top / imgH.toFloat(),
+                                    crop.right / imgW.toFloat(), crop.bottom / imgH.toFloat(),
+                                    screenW, screenH
+                                )
+                                applying = false
+                                onApplied(r)
+                            }
+                        }
+                    ) {
+                        Text(if (applying) "Setting..." else "Set wallpaper", color = Color.White)
+                    }
                 }
             }
         }
