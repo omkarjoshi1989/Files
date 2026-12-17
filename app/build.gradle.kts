@@ -17,8 +17,8 @@ android {
         applicationId = "com.gmail.omkarjoshi1989"
         minSdk = 24
         targetSdk = 36
-        versionCode = 261206
-        versionName = "12.06"
+        versionCode = 261217
+        versionName = "12.17"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
@@ -188,6 +189,8 @@ private fun GalleryScreen(
     var showMoreMenu by rememberSaveable { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var isDeleting by remember { mutableStateOf(false) }
+    // Scroll state per folder, hoisted above the grid so it survives media reloads and image open/close
+    val mediaGridStates = remember { mutableMapOf<String, LazyGridState>() }
     // Sort is remembered per folder; reloaded whenever a different folder is opened
     var gallerySort by remember(selectedFolderPath) {
         mutableStateOf(
@@ -567,6 +570,7 @@ private fun GalleryScreen(
                 GalleryMediaGrid(
                     folderName = title,
                     state = mediaState,
+                    gridState = mediaGridStates.getOrPut(folderPath) { LazyGridState() },
                     selectedMediaPaths = selectedMediaPaths,
                     onMediaClick = { item ->
                         if (isMediaSelectionMode) {
@@ -657,6 +661,7 @@ private fun GalleryFolderGrid(
 private fun GalleryMediaGrid(
     folderName: String,
     state: GalleryMediaState,
+    gridState: LazyGridState,
     selectedMediaPaths: Set<String>,
     onMediaClick: (GalleryMediaItem) -> Unit,
     onMediaLongClick: (GalleryMediaItem) -> Unit,
@@ -673,6 +678,7 @@ private fun GalleryMediaGrid(
             } else {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(3),
+                    state = gridState,
                     modifier = modifier,
                     contentPadding = PaddingValues(4.dp)
                 ) {

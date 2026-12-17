@@ -121,6 +121,7 @@ fun HybridPlannerScreen(onBack: () -> Unit) {
                 val office = monthEntries.count { it.how == HomeOfficeWeekend.O }
                 val home = monthEntries.count { it.how == HomeOfficeWeekend.H }
                 val none = monthEntries.count { it.how == HomeOfficeWeekend.X }
+                val nsa = monthEntries.count { it.nsa }
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -128,6 +129,7 @@ fun HybridPlannerScreen(onBack: () -> Unit) {
                     SummaryPill("Office = $office", Modifier.weight(1f))
                     SummaryPill("Home = $home", Modifier.weight(1f))
                     SummaryPill("X = $none", Modifier.weight(1f))
+                    SummaryPill("NSA = $nsa", Modifier.weight(1f))
                 }
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(monthEntries, key = { it.date.toString() }) { entry ->
