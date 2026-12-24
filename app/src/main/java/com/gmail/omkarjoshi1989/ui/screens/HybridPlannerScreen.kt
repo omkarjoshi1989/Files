@@ -152,6 +152,7 @@ fun HybridPlannerScreen(onBack: () -> Unit) {
                                     try {
                                         HybridRepository.updateNsa(entry, newValue)
                                         entries = entries.map {
+
                                             if (it.date == entry.date) it.copy(nsa = newValue) else it
                                         }
                                     } catch (e: Exception) {
