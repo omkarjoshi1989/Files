@@ -270,7 +270,10 @@ object SmbClientManager {
             val enumeratedShares = runCatching {
                 enumerateShareNames(config)
                     .filter { shareName -> isBrowsableDiskShare(session, shareName) }
-            }.getOrElse { emptyList() }
+            }.getOrElse { error ->
+                if (preferredShare.isBlank()) throw error
+                emptyList()
+            }
             val mergedShares = buildList {
                 if (preferredShare.isNotBlank()) add(preferredShare)
                 addAll(enumeratedShares)
@@ -362,7 +365,8 @@ object SmbClientManager {
         val baseContext = SingletonContext.getInstance()
         return when (config.authMode) {
             SmbAuthMode.GUEST -> {
-                val guestAuth = NtlmPasswordAuthenticator(null, "", "")
+                // An empty username means anonymous, which Windows rejects even when Guest is enabled.
+                val guestAuth = NtlmPasswordAuthenticator(null, "Guest", "")
                 baseContext.withCredentials(guestAuth)
             }
             SmbAuthMode.USERNAME_PASSWORD -> {

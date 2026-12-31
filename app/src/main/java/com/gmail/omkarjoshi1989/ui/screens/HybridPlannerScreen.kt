@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Refresh
@@ -68,6 +71,7 @@ fun HybridPlannerScreen(onBack: () -> Unit) {
     var loading by remember { mutableStateOf(true) }
     var selectedTab by remember { mutableStateOf(1) } // current month
     var reloadKey by remember { mutableStateOf(0) }
+    var showSummary by remember { mutableStateOf(false) }
 
     LaunchedEffect(reloadKey) {
         loading = true
@@ -122,14 +126,20 @@ fun HybridPlannerScreen(onBack: () -> Unit) {
                 val home = monthEntries.count { it.how == HomeOfficeWeekend.H }
                 val none = monthEntries.count { it.how == HomeOfficeWeekend.X }
                 val nsa = monthEntries.count { it.nsa }
+                if (showSummary) {
+                    MonthSummaryDialog(ym, monthEntries, today, onDismiss = { showSummary = false })
+                }
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                    Modifier
+                        .fillMaxWidth()
+                        .clickable(onClickLabel = "Show month summary") { showSummary = true }
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    SummaryPill("Office = $office", Modifier.weight(1f))
-                    SummaryPill("Home = $home", Modifier.weight(1f))
+                    SummaryPill("O = $office", Modifier.weight(1f))
+                    SummaryPill("H = $home", Modifier.weight(1f))
                     SummaryPill("X = $none", Modifier.weight(1f))
-                    SummaryPill("NSA = $nsa", Modifier.weight(1f))
+                    SummaryPill("N = $nsa", Modifier.weight(1f))
                 }
                 LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(monthEntries, key = { it.date.toString() }) { entry ->
@@ -181,6 +191,64 @@ private fun SummaryPill(text: String, modifier: Modifier = Modifier) {
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.labelLarge,
             maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun MonthSummaryDialog(
+    ym: YearMonth,
+    monthEntries: List<HybridEntry>,
+    today: LocalDate,
+    onDismiss: () -> Unit
+) {
+    val office = monthEntries.filter { it.mode == PlannedHybridMode.OFFICE }
+    val leaves = monthEntries.filter { it.mode == PlannedHybridMode.LEAVE }
+    val holidays = monthEntries.filter { it.mode == PlannedHybridMode.HOLIDAY }
+    val home = monthEntries.filter { it.mode == PlannedHybridMode.HOME }
+    val notSelected = monthEntries.filter { it.how == HomeOfficeWeekend.X }
+    // NSA is only expected for days already worked, from office or home
+    val nsaMissing = (office + home).filter { !it.nsa && !it.date.isAfter(today) }
+    val weekends = monthEntries.count { it.mode == PlannedHybridMode.WEEKEND }
+    val total = office.size + leaves.size + holidays.size + home.size + weekends
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("${monthLabel(ym)} summary") },
+        text = {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                SummarySection("Office", office)
+                SummarySection("Leaves", leaves)
+                SummarySection("Holidays", holidays)
+                SummarySection("Work from home", home)
+                SummarySection("Not selected (X)", notSelected)
+                SummarySection("NSA missing", nsaMissing)
+                HorizontalDivider()
+                Text(
+                    "${office.size} office days\n" +
+                        "${leaves.size} leaves\n" +
+                        "${holidays.size} holidays\n" +
+                        "${home.size} WFH\n" +
+                        "$weekends weekends\n" +
+                        "$total out of ${ym.lengthOfMonth()} days",
+                    style = MaterialTheme.typography.titleSmall
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+    )
+}
+
+@Composable
+private fun SummarySection(label: String, days: List<HybridEntry>) {
+    Column {
+        Text("$label (${days.size})", style = MaterialTheme.typography.titleSmall)
+        Text(
+            if (days.isEmpty()) "None"
+            else days.map { it.date }.sorted().joinToString(", ") { it.dayOfMonth.toString() }
         )
     }
 }
