@@ -3117,7 +3117,14 @@ private fun VideoControls(
                 }
                 // Play/Pause
                 IconButton(
-                    onClick = { if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play() },
+                    onClick = {
+                        if (exoPlayer.isPlaying) {
+                            exoPlayer.pause()
+                        } else {
+                            if (exoPlayer.playbackState == Player.STATE_ENDED) exoPlayer.seekTo(0L)
+                            exoPlayer.play()
+                        }
+                    },
                     modifier = Modifier.size(48.dp)
                 ) {
                     Icon(

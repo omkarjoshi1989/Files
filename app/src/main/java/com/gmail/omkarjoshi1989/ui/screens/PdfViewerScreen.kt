@@ -5,6 +5,10 @@ import android.graphics.Canvas
 import android.graphics.Color as AndroidColor
 import android.graphics.pdf.PdfRenderer as NativePdfRenderer
 import android.os.ParcelFileDescriptor
+import android.provider.DocumentsContract
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -45,6 +49,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
@@ -114,7 +119,7 @@ private class OpenPdfDocument(
     val renderer: NativePdfRenderer,
     val pageCount: Int,
     /** Non-null when we created a temporary decrypted copy – deleted on close. */
-    private val tempFile: File? = null
+    val tempFile: File? = null
 ) {
     fun close() {
         runCatching { renderer.close() }
@@ -182,6 +187,34 @@ fun PdfViewerScreen(
     var showPasswordDialog by remember { mutableStateOf(false) }
     var showGoToPageDialog by remember { mutableStateOf(false) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+
+    // ── Save a copy without password ─────────────────────────────────────
+    val savePasswordlessCopyLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/pdf")
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val decryptedFile = openDoc?.tempFile
+        scope.launch {
+            val saved = withContext(Dispatchers.IO) {
+                runCatching {
+                    val source = checkNotNull(decryptedFile) { "PDF is not unlocked" }
+                    source.inputStream().use { input ->
+                        checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { output ->
+                            input.copyTo(output)
+                        }
+                    }
+                }.onFailure {
+                    // Don't leave an empty or partial PDF behind.
+                    runCatching { DocumentsContract.deleteDocument(context.contentResolver, uri) }
+                }.isSuccess
+            }
+            Toast.makeText(
+                context,
+                if (saved) "Saved copy without password" else "Could not save copy without password",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
 
     // ── Immersive / system-bar state ─────────────────────────────────────
     var isImmersive by remember { mutableStateOf(false) }
@@ -559,6 +592,20 @@ fun PdfViewerScreen(
                     }
                 },
                 actions = {
+                    if (isLoaded && openDoc?.tempFile != null) {
+                        IconButton(
+                            onClick = {
+                                val baseName = displayName.replace(Regex("\\.pdf$", RegexOption.IGNORE_CASE), "")
+                                savePasswordlessCopyLauncher.launch("${baseName}_unlocked.pdf")
+                            }
+                        ) {
+                            Icon(
+                                Icons.Default.LockOpen,
+                                contentDescription = "Save copy without password",
+                                tint = Color.White
+                            )
+                        }
+                    }
                     IconButton(onClick = onExport) {
                         Icon(Icons.Default.Download, contentDescription = "Export")
                     }

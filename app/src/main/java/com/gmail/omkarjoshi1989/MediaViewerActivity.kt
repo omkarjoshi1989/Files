@@ -85,7 +85,12 @@ class MediaViewerActivity : ComponentActivity() {
         override fun onReceive(context: Context, intent: Intent) {
             if (intent.action == ACTION_PIP_CONTROL) {
                 val player = activePipPlayer ?: return
-                if (player.isPlaying) player.pause() else player.play()
+                if (player.isPlaying) {
+                    player.pause()
+                } else {
+                    if (player.playbackState == Player.STATE_ENDED) player.seekTo(0L)
+                    player.play()
+                }
             }
         }
     }
