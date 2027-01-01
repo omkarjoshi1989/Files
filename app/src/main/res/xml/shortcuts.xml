@@ -22,4 +22,15 @@
             android:targetPackage="com.gmail.omkarjoshi1989"
             android:targetClass="com.gmail.coutdowncalendar.MainActivity" />
     </shortcut>
+    <shortcut
+        android:shortcutId="timer_app"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/timer_app_label"
+        android:shortcutLongLabel="@string/timer_app_label">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.gmail.omkarjoshi1989"
+            android:targetClass="com.gmail.timerapp.MainActivity" />
+    </shortcut>
 </shortcuts>

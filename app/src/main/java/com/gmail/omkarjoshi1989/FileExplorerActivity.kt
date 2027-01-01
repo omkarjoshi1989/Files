@@ -1,9 +1,11 @@
 ﻿package com.gmail.omkarjoshi1989
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.content.ActivityNotFoundException
 import android.content.SharedPreferences
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -56,9 +58,11 @@ import com.gmail.omkarjoshi1989.util.MusicResumeManager
 import com.gmail.omkarjoshi1989.util.SettingsManager
 import com.gmail.omkarjoshi1989.util.SmbConnectionsManager
 import com.gmail.omkarjoshi1989.util.ThemeMode
+import androidx.core.content.ContextCompat
 import com.gmail.omkarjoshi1989.service.MusicPlaybackService
 import com.gmail.omkarjoshi1989.viewmodel.FileExplorerViewModel
 import com.gmail.omkarjoshi1989.viewmodel.ZipViewModel
+import com.gmail.timerapp.TimerNotificationService
 
 enum class Screen {
     FILE_EXPLORER, FAVORITES, APPLICATIONS, SETTINGS, ZIP_VIEWER, RECYCLE_BIN, COLLECTION, GLOBAL_SEARCH, SMB_BROWSER, BACKGROUND_OPERATIONS
@@ -113,11 +117,20 @@ class FileExplorerActivity : ComponentActivity() {
         hasStoragePermission = permissions.values.all { it }
     }
 
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            TimerNotificationService.start(this)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handleNavigationIntent(intent)
         enableEdgeToEdge()
         checkPermission()
+        startTimerNotificationIfPermitted()
         masterPasswordEnabled = SettingsManager.isMasterPasswordEnabled(this)
         themeMode = SettingsManager.getThemeMode(this)
         if (!masterPasswordEnabled) {
@@ -406,6 +419,19 @@ class FileExplorerActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         checkPermission()
+    }
+
+    private fun startTimerNotificationIfPermitted() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        ) {
+            TimerNotificationService.start(this)
+        } else {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
 
     private fun checkPermission() {

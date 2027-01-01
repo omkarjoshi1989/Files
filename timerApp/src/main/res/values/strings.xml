@@ -1,3 +1,29 @@
 <resources>
     <string name="timer_app_title">Timer</string>
+    <string name="timer_notification_channel_name">Live Clock</string>
+    <string name="timer_notification_channel_desc">Shows the current time or active timer remaining time</string>
+    <string name="timer_notification_stop">Stop</string>
+    <string name="timer_notification_inactive">Live clock notification is stopped</string>
+    <string name="timer_notification_permission_needed">Notification permission is required to show the live clock</string>
+    <string name="timer_start_notification">Start Notification</string>
+    <string name="timer_stop_notification">Stop Notification</string>
+    <string name="timer_grant_permission">Grant Permission</string>
+    <string name="timer_start_time_section_label">Timer Start Time (optional)</string>
+    <string name="timer_start_hour_label">Hour</string>
+    <string name="timer_start_minute_label">Minute</string>
+    <string name="timer_pick_start_time">Select start time (defaults to now)</string>
+    <string name="timer_clear_start_time">Clear</string>
+    <string name="timer_picker_title">Select Start Time</string>
+    <string name="timer_picker_ok">OK</string>
+    <string name="timer_picker_cancel">Cancel</string>
+    <string name="timer_duration_section_label">Duration</string>
+    <string name="timer_hours_label">Hours</string>
+    <string name="timer_minutes_label">Minutes</string>
+    <string name="timer_start_button">Start Timer</string>
+    <string name="timer_clear_button">Clear Timer</string>
+    <string name="timer_for_format">Timer for %1$s</string>
+    <string name="timer_started_at_format">Started at %1$s</string>
+    <string name="timer_ending_at_format">Ending at %1$s</string>
+    <string name="timer_remaining_label">Time remaining:</string>
+    <string name="timer_notification_remaining_title">Timer Ends %1$s</string>
 </resources>
