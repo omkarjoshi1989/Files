@@ -15,7 +15,7 @@
 
 ## ✨ What Makes This App Stand Out
 
-A fully native Android file manager that goes beyond just listing files. It combines a polished file explorer with a capable media player, music player, PDF viewer, and security layer — all in one app, built with modern Android development practices.
+A fully native Android file manager that goes beyond just listing files. It combines a polished file explorer with a dedicated gallery, SMB/LAN browser, media and music players, PDF viewer, app manager, Hybrid Planner, and Countdown Calendar — all in one project built with modern Android development practices.
 
 ---
 
@@ -77,7 +77,8 @@ A fully native Android file manager that goes beyond just listing files. It comb
 The hamburger menu (≡) gives you quick access to organized views of your device:
 
 - 💾 **Internal Storage** — browse the full file system with a live storage usage bar (used / total / %)
-- 🌐 **LAN / SMB Connections** — add multiple laptop/PC SMB profiles from the drawer (below Internal Storage), scan nearby devices on the same Wi-Fi, and connect using guest or username/password authentication (SMB2/SMB3)
+- 🌐 **LAN / SMB Connections** — add multiple laptop/PC SMB profiles from the drawer (below Internal Storage), scan nearby devices on the same Wi-Fi, and connect using Guest (`Guest` username for Windows compatibility) or username/password authentication (SMB2/SMB3); share enumeration errors surface clearly when no default share is set
+- 🖼️ **Gallery** — dedicated folder-based media gallery with sorting, hidden folders, and Recycle Bin support
 - 🎵 **Music** — hierarchical folder-first browser; shows sub-folders (with song count) and audio files inside each folder; tap a folder to drill down; opens the music player when you tap a track
 - 🖼️ **Images** — all image files across the device
 - 🎬 **Videos** — all video files across the device
@@ -85,7 +86,9 @@ The hamburger menu (≡) gives you quick access to organized views of your devic
 - 📄 **PDF** — all PDF documents
 - 🤖 **Applications** — installed app browser
 - 🗑️ **Recycle Bin** — view and manage deleted items
+- ⏳ **Background Operations** — track ongoing, completed, and failed file, gallery, and SMB operations
 - ⭐ **Favorites** — your bookmarked files
+- 📅 **Hybrid Planner** — Supabase-backed home/office schedule planner
 - ⚙️ **Settings**
 
 ---
@@ -112,18 +115,32 @@ The hamburger menu (≡) gives you quick access to organized views of your devic
 - 🔢 **Track counter** — shows current position and total count (e.g., "3 / 12")
 - 🖼️ **Image slideshow mode** — auto-advance images for hands-free browsing
 - ⋮ **Image quick actions menu** — additional image-viewer actions available from the top-bar menu
+- 🖼️ **Set as wallpaper** — choose **Home screen**, **Lock screen**, or **Both**, with an EXIF-aware interactive crop and preview dialog before applying
+
+---
+
+## 🖼️ Gallery
+
+A dedicated folder-based media gallery accessible from the navigation drawer:
+
+- 🗂️ **Folder view & media grid** — browse device image/video folders loaded via MediaStore and drill into each folder's media grid
+- 🔃 **Per-folder sorting** — sort each folder by **Date created**, **Date modified**, **Name**, **Size**, or **Type** with ascending/descending toggle; the Media Viewer preserves your Gallery sort order when swiping
+- 🙈 **Hide / unhide folders** — long-press or multi-select folders to hide them from the main Gallery view and restore them anytime
+- 🗑️ **Batch delete to Recycle Bin** — multi-select folders or individual media files and move them safely to the Recycle Bin with live progress tracked in Background Operations
 
 ---
 
 ## 🎥 Video Player
 
-- 🔆 **Brightness gesture** — swipe up/down on the **left** half of the screen to adjust screen brightness
-- 🔊 **Volume gesture** — swipe up/down on the **right** half to adjust media volume
+- 🔆 **Brightness gesture** — swipe up/down on the **left** half of the screen to adjust screen brightness, with a vertical side HUD bar
+- 🔊 **Volume gesture** — swipe up/down on the **right** half to adjust media volume, with a vertical side HUD bar
+- 🎛️ **Custom bottom controls** — dedicated seekbar with timestamps, Rewind / Play-Pause / Fast Forward, and Settings button with auto-hide
 - ⚙️ **Horizontal Settings Menu** — a persistent, horizontally-divided overlay (75% screen height) for quick access to **Actions (PiP, Share)**, **Playback Speed**, **Audio Tracks**, and **Subtitles**; switching options doesn't close the menu, allowing for multiple adjustments in one go
 - ⏩ **Double-tap seek** — double-tap the left half to rewind 10 seconds; double-tap the right half to fast-forward 10 seconds
 - ⚡ **Long-press speed boost** — hold anywhere on the video to play at 1.5× speed; release to return to normal speed
 - 💾 **Resume playback** — automatically remembers where you stopped in every video file and resumes from that exact position next time you open it
-- 📝 **Auto sidecar subtitles** — automatically loads nearby `.srt` subtitles for local videos when opening a video
+- 📝 **Subtitles (off by default)** — embedded and sidecar `.srt` subtitles are discovered automatically for local videos, but disabled by default on open; turn them on manually from the Settings menu
+- 📺 **Picture-in-Picture replay** — tapping Play in PiP after a video finishes seeks back to the beginning and replays
 - 🔒 **Landscape swipe lock** — horizontal swiping between videos is disabled in landscape mode to prevent accidental track changes while watching
 - 🎙️ **Background video audio** — optional setting to keep video audio playing when the app goes to background
 
@@ -131,7 +148,8 @@ The hamburger menu (≡) gives you quick access to organized views of your devic
 
 ## 🎵 Music Player
 
-- 🎶 **Full-screen music player** — swipeable between all songs in a folder using a horizontal pager
+- 🎶 **Full-screen music player** — swipe between tracks using a horizontal pager; only the album art, folder name, and track title swipe while the seekbar and playback controls stay fixed in place
+- 📁 **Jump to folder** — tap the folder name / track counter to navigate straight to that track's folder in the File Explorer
 - 🖼️ **Album art** — displays embedded album artwork; falls back to a stylized music note icon when no art is found
 - 🎚️ **Seekbar with time labels** — scrub to any position with a live timestamp display
 - ▶️ **Playback controls** — Previous, Play/Pause (large highlighted button), Next
@@ -159,7 +177,9 @@ The hamburger menu (≡) gives you quick access to organized views of your devic
 ## 📄 PDF Viewer
 
 - 📖 **Dedicated PDF screen** — opens any PDF file in a full-screen reader
+- 🔍 **Pinch & double-tap zoom** — two-finger pinch-to-zoom with panning, plus double-tap to toggle zoom (1× / 2.5×)
 - 🔢 **Go to Page** — tap the page counter (e.g. "4 / 12") in the top bar to open a jump-to-page dialog and navigate instantly to any page
+- 🔓 **Save passwordless copy** — for unlocked password-protected PDFs, tap the unlock icon in the top bar to export a decrypted copy (`*_unlocked.pdf`) via the system file picker
 - 📤 **Export PDF** — save a copy of the currently opened PDF to any location on your device via the system file picker (Download icon in the top bar)
 - 👆 **Immersive toggle** — tap the screen to show/hide the top bar for distraction-free reading
 - 🚫 **No cross-PDF swiping** — PDFs open independently; swiping doesn't jump to other PDFs in the same folder
@@ -186,6 +206,42 @@ Copy and move (cut-paste) operations show live system-tray notifications so you 
 - ✅ **Completion notification** — replaces the progress notice when done (e.g. *"Copy complete — 3 items pasted to Downloads"*); stays in the panel until you swipe it away
 - ❌ **Error notification** — displayed if the operation fails, with a brief description of what went wrong
 - 🔕 **Silent** — no sound or vibration; low-priority channel so it never interrupts you
+- 📋 **Background Operations screen** — view ongoing, completed, and failed copy/move, gallery delete, and SMB transfer tasks in one place, clear finished items, and tap transfer notifications to jump straight there
+- 🎯 **Safe paste destination** — paste operations snapshot the target folder when started so navigating elsewhere mid-paste won't move files to the wrong directory
+
+---
+
+## 📅 Hybrid Planner
+
+A Supabase-backed home/office schedule planner (`public."Hybrid"`), accessible from the navigation drawer or via the app icon long-press shortcut:
+
+- 🗓️ **Three-month tabbed view** — browse and edit the previous, current, and next month; missing date rows are created automatically
+- 🏷️ **Daily mode selector** — assign `HOME`, `OFFICE`, `LEAVE`, `HOLIDAY`, `comp-off`, `none` (weekdays) or `weekend` / `comp-off` (Sat/Sun)
+- 🔢 **Automatic serial codes** — tracks monthly running counts (e.g., `H1`, `O1`, `O2`); `OFFICE`, `LEAVE`, and `HOLIDAY` share the `O` counter
+- ✅ **NSA toggle** — mark weekday **NSA** status (with confirmation dialog when turning it off)
+- 📊 **Monthly summary** — summary pills (`O`, `H`, `X`, `N`) at the top open a detailed breakdown dialog of days, leaves, holidays, WFH, and weekends
+
+---
+
+## ⏳ Countdown Calendar
+
+Included as the `:coutdowncalendar` library module (`com.gmail.coutdowncalendar`), launched via the app icon long-press shortcut:
+
+- 👤 **Google account selection** — uses Android's built-in system account picker to scope events per account
+- ☁️ **Supabase-backed events** — reads and inserts rows in `public."TasksAndDates"`
+- 📆 **Year-cycle sorting** — lists upcoming dates first (today → 31 Dec), followed by earlier dates of the year (1 Jan → yesterday)
+- 🔍 **Live search** — filter events by name in real time
+- ➕ **Add events** — dialog with `dd-mm-yyyy` date validation
+- 📋 **Event details** — long-press any event to view original date/weekday, days remaining/elapsed, day-of-year progress, and this year's weekday
+
+---
+
+## 🚀 App Shortcuts
+
+Long-press the **Files** launcher icon for quick access to:
+
+- 📅 **Hybrid Planner**
+- ⏳ **Countdown Calendar**
 
 ---
 
@@ -221,6 +277,7 @@ Copy and move (cut-paste) operations show live system-tray notifications so you 
 - 🔒 **Master Password** — enable or disable the 6-digit PIN lock screen
 - 👁️ **Show Hidden Files** — globally toggle visibility of dot-prefixed files and folders
 - 🌗 **Theme** — three-way segmented button: **System** (follows OS), **Light**, **Dark**; applies instantly across the whole app and persists across restarts
+- 🔄 **Force Media Rotation** — toggle whether image, video, music, and PDF viewers rotate with device movement even when system auto-rotate is off
 - 🎵 **Background Video Playback** — toggle whether video audio continues when the app is minimized
 - 🏷️ **Build version** — current version name shown at the top of the screen
 - 🔗 **GitHub Releases link** — tappable URL that opens the releases page in the browser for changelog and updates
@@ -231,16 +288,27 @@ Copy and move (cut-paste) operations show live system-tray notifications so you 
 
 | Layer | Technology |
 |---|---|
-| Language | **Kotlin** |
-| UI Framework | **Jetpack Compose** + **Material 3** |
-| Architecture | **ViewModel** + **StateFlow** |
+| Language | **Kotlin** (Java 11 + core library desugaring) |
+| UI Framework | **Jetpack Compose** + **Material 3** (`:app`), **XML Views / AppCompat** (`:coutdowncalendar`) |
+| Architecture | **ViewModel** + **StateFlow** (plus lightweight singleton repositories/managers) |
 | Media Playback | **Media3 ExoPlayer** + **MediaSessionService** |
 | Home Widget | **AppWidgetProvider** + **RemoteViews** |
 | Image Loading | **Coil** (images + video frame thumbnails) |
-| PDF Rendering | **PdfBox Android** |
-| Storage Access | **SAF (Storage Access Framework)** + legacy `java.io.File` |
+| PDF Rendering | **PdfBox Android** + native **PdfRenderer** |
+| Network Storage | **SMBJ** & **jcifs-ng** (SMB2/SMB3 + LAN discovery) |
+| Backend | **Supabase PostgREST** (via `HttpURLConnection`, configured in `local.properties`) |
+| Storage Access | **SAF (Storage Access Framework)** + legacy `java.io.File` / NIO attributes |
 | Min SDK | **API 24** (Android 7.0) |
 | Target SDK | **API 36** |
+
+### Configuration (`local.properties`)
+
+To enable **Hybrid Planner** and **Countdown Calendar**, add your Supabase credentials to `local.properties` (never committed to git):
+
+```properties
+supabase.url=https://YOUR_PROJECT.supabase.co
+supabase.anonKey=YOUR_PUBLISHABLE_OR_ANON_KEY
+```
 
 ---
 
@@ -248,8 +316,12 @@ Copy and move (cut-paste) operations show live system-tray notifications so you 
 
 - `READ_EXTERNAL_STORAGE` / `WRITE_EXTERNAL_STORAGE` — file access on Android 9 and below
 - `MANAGE_EXTERNAL_STORAGE` — full storage access on Android 11+
-- `FOREGROUND_SERVICE` — music background playback notification
-- `POST_NOTIFICATIONS` — media playback notification on Android 13+
+- `INTERNET` — LAN/SMB file access and Supabase sync (Hybrid Planner & Countdown Calendar)
+- `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_MEDIA_PLAYBACK` / `FOREGROUND_SERVICE_DATA_SYNC` — background music playback and SMB upload/download notifications
+- `POST_NOTIFICATIONS` — media playback and file/SMB transfer notifications on Android 13+
+- `SET_WALLPAPER` — applying images as home/lock screen wallpaper from the Media Viewer
+- `GET_ACCOUNTS` — account lookup for Countdown Calendar
+- `QUERY_ALL_PACKAGES` / `REQUEST_INSTALL_PACKAGES` / `REQUEST_DELETE_PACKAGES` — Applications manager listing, APK install, and uninstall actions
 
 ---
 
