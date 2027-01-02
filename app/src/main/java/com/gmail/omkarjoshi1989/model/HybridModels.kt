@@ -35,8 +35,8 @@ enum class HomeOfficeWeekend(val dbValue: String) {
 enum class PlannedHybridMode(val dbValue: String, val how: HomeOfficeWeekend?) {
     HOME("HOME", HomeOfficeWeekend.H),
     OFFICE("OFFICE", HomeOfficeWeekend.O),
-    LEAVE("LEAVE", HomeOfficeWeekend.O),
-    HOLIDAY("HOLIDAY", HomeOfficeWeekend.O),
+    LEAVE("LEAVE", null),
+    HOLIDAY("HOLIDAY", null),
     WEEKEND("weekend", HomeOfficeWeekend.W),
     COMP_OFF("comp-off", null),
     NONE("none", HomeOfficeWeekend.X);

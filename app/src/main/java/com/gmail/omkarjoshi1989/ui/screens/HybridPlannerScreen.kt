@@ -121,8 +121,8 @@ fun HybridPlannerScreen(onBack: () -> Unit) {
                 val ym = months[selectedTab]
                 val monthEntries = entries.filter { YearMonth.from(it.date) == ym }
                 val today = LocalDate.now()
-                // Office counts OFFICE + HOLIDAY + LEAVE (all share the O code)
-                val office = monthEntries.count { it.how == HomeOfficeWeekend.O }
+                // Only days explicitly planned as OFFICE count toward the office total.
+                val office = monthEntries.count { it.mode == PlannedHybridMode.OFFICE }
                 val home = monthEntries.count { it.how == HomeOfficeWeekend.H }
                 val none = monthEntries.count { it.how == HomeOfficeWeekend.X }
                 val nsa = monthEntries.count { it.nsa }
@@ -209,8 +209,9 @@ private fun MonthSummaryDialog(
     val notSelected = monthEntries.filter { it.how == HomeOfficeWeekend.X }
     // NSA is only expected for days already worked, from office or home
     val nsaMissing = (office + home).filter { !it.nsa && !it.date.isAfter(today) }
-    val weekends = monthEntries.count { it.mode == PlannedHybridMode.WEEKEND }
-    val total = office.size + leaves.size + holidays.size + home.size + weekends
+    val weekendEntries = monthEntries.filter { it.mode == PlannedHybridMode.WEEKEND }
+    val weekends = weekendEntries.size
+    val total = office.size + leaves.size + holidays.size + home.size + weekends + notSelected.size
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -220,12 +221,18 @@ private fun MonthSummaryDialog(
                 Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                SummarySection("Weekends", weekendEntries)
                 SummarySection("Office", office)
                 SummarySection("Leaves", leaves)
                 SummarySection("Holidays", holidays)
                 SummarySection("Work from home", home)
                 SummarySection("Not selected (X)", notSelected)
-                SummarySection("NSA missing", nsaMissing)
+                SummarySection(
+                    label = "NSA missing",
+                    days = nsaMissing,
+                    labelColor = MaterialTheme.colorScheme.error,
+                    valueColor = MaterialTheme.colorScheme.error.copy(alpha = 0.8f)
+                )
                 HorizontalDivider()
                 Text(
                     "${office.size} office days\n" +
@@ -233,6 +240,7 @@ private fun MonthSummaryDialog(
                         "${holidays.size} holidays\n" +
                         "${home.size} WFH\n" +
                         "$weekends weekends\n" +
+                        "${notSelected.size} none selected\n" +
                         "$total out of ${ym.lengthOfMonth()} days",
                     style = MaterialTheme.typography.titleSmall
                 )
@@ -243,12 +251,22 @@ private fun MonthSummaryDialog(
 }
 
 @Composable
-private fun SummarySection(label: String, days: List<HybridEntry>) {
+private fun SummarySection(
+    label: String,
+    days: List<HybridEntry>,
+    labelColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
+    valueColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurfaceVariant
+) {
     Column {
-        Text("$label (${days.size})", style = MaterialTheme.typography.titleSmall)
+        Text(
+            "$label (${days.size})",
+            style = MaterialTheme.typography.titleSmall,
+            color = labelColor
+        )
         Text(
             if (days.isEmpty()) "None"
-            else days.map { it.date }.sorted().joinToString(", ") { it.dayOfMonth.toString() }
+            else days.map { it.date }.sorted().joinToString(", ") { it.dayOfMonth.toString() },
+            color = valueColor
         )
     }
 }
@@ -319,7 +337,7 @@ private fun HybridRow(
             }
             Column(horizontalAlignment = Alignment.End) {
                 // e.g. H1 / O2 / O3 : H_O_W code + running count of the selected planned mode in the month
-                val code = entry.how?.dbValue
+                val code = entry.mode.how?.dbValue
                 Text(
                     if (code == null) ""
                     else if (entry.mode == PlannedHybridMode.NONE) code

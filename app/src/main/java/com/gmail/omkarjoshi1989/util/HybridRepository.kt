@@ -78,26 +78,36 @@ object HybridRepository {
     }
 
     /**
-     * Serial number = running count within the month. OFFICE, LEAVE and HOLIDAY all share the
-     * OFFICE counter (e.g. OFFICE, LEAVE, OFFICE → 1, 2, 3). Other modes count separately.
+     * Serial numbers are counted independently by planned mode. Leave and holiday rows do not
+     * receive an office serial, so they cannot advance the work-from-office count.
      * Persists changed values and returns the new list.
      */
     private fun syncSerials(monthRows: List<HybridEntry>): List<HybridEntry> {
         val counters = HashMap<PlannedHybridMode, Int>()
         return monthRows.sortedBy { it.date }.map { e ->
-            val group = when (e.mode) {
-                PlannedHybridMode.LEAVE, PlannedHybridMode.HOLIDAY -> PlannedHybridMode.OFFICE
-                else -> e.mode
+            if (e.mode == PlannedHybridMode.LEAVE || e.mode == PlannedHybridMode.HOLIDAY) {
+                if (e.how != null || e.serial != null) {
+                    try {
+                        patch(
+                            "date_of_month=eq.${e.date}",
+                            JSONObject()
+                                .put("H_O_W", JSONObject.NULL)
+                                .put("office_or_home_serial_number", JSONObject.NULL)
+                        )
+                    } catch (_: Exception) { /* retried on next load */ }
+                }
+                e.copy(how = null, serial = null)
+            } else {
+                val n = (counters[e.mode] ?: 0) + 1
+                counters[e.mode] = n
+                val serial = n.toString()
+                if (e.serial != serial) {
+                    try {
+                        patch("date_of_month=eq.${e.date}", JSONObject().put("office_or_home_serial_number", serial))
+                    } catch (_: Exception) { /* shown value is still correct; retried on next load */ }
+                }
+                e.copy(serial = serial)
             }
-            val n = (counters[group] ?: 0) + 1
-            counters[group] = n
-            val serial = n.toString()
-            if (e.serial != serial) {
-                try {
-                    patch("date_of_month=eq.${e.date}", JSONObject().put("office_or_home_serial_number", serial))
-                } catch (_: Exception) { /* shown value is still correct; retried on next load */ }
-            }
-            e.copy(serial = serial)
         }
     }
 
